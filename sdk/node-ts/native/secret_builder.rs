@@ -1,10 +1,13 @@
 use napi::bindgen_prelude::*;
 use napi_derive::napi;
 
+use microsandbox::sandbox::SecretSource;
 use microsandbox_network::builder::{
     SecretBuilder as RustSecretBuilder, SecretsBuilder as RustSecretsBuilder,
 };
 use microsandbox_network::secrets::config::SecretEntry as RustSecretEntry;
+
+use crate::outbound_proxy_builder::JsSecretSourceInput;
 
 //--------------------------------------------------------------------------------------------------
 // Types
@@ -16,8 +19,10 @@ use microsandbox_network::secrets::config::SecretEntry as RustSecretEntry;
 pub struct JsSecretEntry {
     /// Environment variable name exposed to the sandbox (holds the placeholder).
     pub env_var: String,
-    /// Secret value (never enters the sandbox).
+    /// Secret value (never enters the sandbox). Empty when the value comes from `source`.
     pub value: String,
+    /// Host-side source resolved when the sandbox starts, instead of an inline value.
+    pub source: Option<JsSecretSourceInput>,
     /// Placeholder string the sandbox sees instead of the real value.
     pub placeholder: String,
     /// Exact host names allowed to receive this secret.
@@ -87,6 +92,19 @@ impl JsSecretBuilder {
     pub fn value(&mut self, value: String) -> Result<&Self> {
         let prev = self.take_inner_builder()?;
         self.inner = Some(prev.value(value));
+        Ok(self)
+    }
+
+    /// Resolve the value from a host-side source when the sandbox starts, instead of `value()`.
+    ///
+    /// Only `{ kind: "env", var }` is supported: the durable config records the variable
+    /// name, never the plaintext, and the variable must be set whenever the sandbox starts
+    /// or is restored.
+    #[napi(ts_args_type = "source: SecretSourceInput")]
+    pub fn source(&mut self, source: JsSecretSourceInput) -> Result<&Self> {
+        let source = parse_secret_source(source)?;
+        let prev = self.take_inner_builder()?;
+        self.inner = Some(prev.source(source));
         Ok(self)
     }
 
@@ -264,6 +282,13 @@ pub(crate) fn to_js_secret_entry(entry: RustSecretEntry) -> JsSecretEntry {
     JsSecretEntry {
         env_var: entry.env_var,
         value: entry.value.to_string(),
+        source: entry.source.and_then(|source| match source {
+            SecretSource::Env { var } => Some(JsSecretSourceInput {
+                kind: "env".to_string(),
+                var,
+            }),
+            SecretSource::Store { .. } => None,
+        }),
         placeholder: entry.placeholder,
         allowed_hosts,
         allowed_host_patterns,
@@ -300,6 +325,19 @@ fn host_pattern_string(pattern: microsandbox_network::secrets::config::HostPatte
         microsandbox_network::secrets::config::HostPattern::Exact(value)
         | microsandbox_network::secrets::config::HostPattern::Wildcard(value) => value,
         microsandbox_network::secrets::config::HostPattern::Any => "*".to_string(),
+    }
+}
+
+/// Accept only the sources the runtime resolves at spawn; `store` is not supported yet.
+pub(crate) fn parse_secret_source(source: JsSecretSourceInput) -> Result<SecretSource> {
+    match source.kind.as_str() {
+        "env" if !source.var.is_empty() => Ok(SecretSource::env(source.var)),
+        "env" => Err(napi::Error::from_reason(
+            "secret source env needs a host environment variable name",
+        )),
+        other => Err(napi::Error::from_reason(format!(
+            "unsupported secret source {other:?}; only env is supported"
+        ))),
     }
 }
 
