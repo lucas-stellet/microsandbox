@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-exclude = ["sdk/rust/fuzz"]
+exclude = ["sdk/rust/fuzz", "vendor/msb_krun_cpuid"]
 members = [
     "crates/agentd",
     "crates/cli",
@@ -243,6 +243,9 @@ russh = "0.65.4"
 russh-sftp = "2.3.0"
 
 [patch.crates-io]
+# folks' fork: msb_krun_cpuid 0.1.48 with leaf 0x1F normalized per vCPU on Intel, like 0xB.
+# Its EDX is the host CPU's x2APIC ID, so nested snapshots were refused on another host CPU.
+msb_krun_cpuid = { path = "vendor/msb_krun_cpuid" }
 # Temporary 0.18.0 backport for retrying token-service failures on denied pulls.
 # Remove after switching to a published release with compatible pull behavior.
 oci-client = { git = "https://github.com/superradcompany/rust-oci-client", rev = "da5739bc3520efcca8b7f0a1d9cc0bdb87a0a93f" }
