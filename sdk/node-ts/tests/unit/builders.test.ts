@@ -1185,7 +1185,7 @@ describe("SecretBuilder host-side source", () => {
   it("throws, instead of aborting the process, on an incomplete secret", () => {
     expect(() => new SecretBuilder().value("v").allow("h.test").build()).toThrow(".env() is required");
     expect(() => new SecretBuilder().env("K").value("v").build()).toThrow("at least one allowed host");
-    expect(() => new SecretBuilder().env("K").allow("*")).toThrow("allowAnyHostDangerous");
+    expect(() => new SecretBuilder().env("K").value("v").allow("*").build()).toThrow("allow_any_host_dangerous");
     expect(new SecretBuilder().env("K").value("v").allowAnyHostDangerous(true).build().allowAnyHost).toBe(true);
   });
 

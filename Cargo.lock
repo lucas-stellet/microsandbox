@@ -4766,8 +4766,6 @@ checksum = "f0694c8c52e85804bfdba188ce3d98659cf901740233e257b1f54b0d810a5c91"
 [[package]]
 name = "msb_krun_cpuid"
 version = "0.1.48"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9012f3e41d6d50d3bbb49124eb88a358e056d808449a66da6d95d8598e3bba9e"
 dependencies = [
  "kvm-bindings",
  "kvm-ioctls",

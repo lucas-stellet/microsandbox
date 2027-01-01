@@ -156,6 +156,7 @@ impl SavedTlsConfig {
             scoped_verify_upstream,
             intercept_ca,
             cache: _,
+            intercept_secret_hosts_only: _,
         } = source;
         let InterceptCaConfig {
             cert_path,

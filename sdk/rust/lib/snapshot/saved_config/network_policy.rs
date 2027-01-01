@@ -404,6 +404,7 @@ pub fn select_network_policy_defaults(
         scoped_upstream_ca_cert: None,
         intercept_ca: None,
         cache: None,
+        intercept_secret_hosts_only: None,
     };
     if tls_patch.enabled.is_some()
         || tls_patch.intercepted_ports.is_some()

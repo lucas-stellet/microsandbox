@@ -4765,7 +4765,6 @@ mod tests {
         let home = tempfile::tempdir_in("/tmp").unwrap();
         let local = crate::test_support::local_backend_builder(home.path())
             .build()
-            .await
             .unwrap();
         seed_control_run(&local, "api").await;
         let agent = local.agent_socket_paths("api").remove(0);

@@ -285,7 +285,8 @@ pub(crate) fn to_js_secret_entry(entry: RustSecretEntry) -> JsSecretEntry {
         source: entry.source.and_then(|source| match source {
             SecretSource::Env { var } => Some(JsSecretSourceInput {
                 kind: "env".to_string(),
-                var,
+                var: Some(var),
+                reference: None,
             }),
             SecretSource::Store { .. } => None,
         }),
@@ -331,10 +332,12 @@ fn host_pattern_string(pattern: microsandbox_network::secrets::config::HostPatte
 /// Accept only the sources the runtime resolves at spawn; `store` is not supported yet.
 pub(crate) fn parse_secret_source(source: JsSecretSourceInput) -> Result<SecretSource> {
     match source.kind.as_str() {
-        "env" if !source.var.is_empty() => Ok(SecretSource::env(source.var)),
-        "env" => Err(napi::Error::from_reason(
-            "secret source env needs a host environment variable name",
-        )),
+        "env" => match source.var {
+            Some(var) if !var.is_empty() => Ok(SecretSource::env(var)),
+            _ => Err(napi::Error::from_reason(
+                "secret source env needs a host environment variable name",
+            )),
+        },
         other => Err(napi::Error::from_reason(format!(
             "unsupported secret source {other:?}; only env is supported"
         ))),

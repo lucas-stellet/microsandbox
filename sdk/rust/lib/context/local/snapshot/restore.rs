@@ -556,7 +556,7 @@ fn copy_child_disk_layer(
         if microsandbox_image::checkpoint::qcow2_backing_basename(source).ok().as_deref()
             == predecessor.file_name().and_then(|name| name.to_str())
         {
-            return copy_checkpoint_file(source, target);
+            return copy_checkpoint_file(source, target, copy_files);
         }
         // Only qcow2 layers may have a predecessor. Their relocated header must not write into
         // an inode shared with the source artifact or another restored child.
@@ -638,13 +638,13 @@ mod tests {
             .unwrap();
 
         let child_base = child.join("upper.ext4");
-        copy_child_disk_layer(&base, &child_base, None).unwrap();
+        copy_child_disk_layer(&base, &child_base, None, false).unwrap();
         let kept = child.join("upper-sealed-001.qcow2");
-        copy_child_disk_layer(&named, &kept, Some(&child_base)).unwrap();
+        copy_child_disk_layer(&named, &kept, Some(&child_base), false).unwrap();
         assert_eq!(inode(&kept), inode(&named));
 
         let copied = child.join("upper-sealed-002.qcow2");
-        copy_child_disk_layer(&relocated, &copied, Some(&child_base)).unwrap();
+        copy_child_disk_layer(&relocated, &copied, Some(&child_base), false).unwrap();
         assert_ne!(inode(&copied), inode(&relocated));
         assert_eq!(
             microsandbox_image::checkpoint::qcow2_backing_basename(&copied).unwrap(),
